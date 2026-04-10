@@ -1,0 +1,69 @@
+{
+  "name": "vue-i18n-lens",
+  "displayName": "Vue i18n Lens",
+  "description": "Lightweight inline translation preview and editing for Vue i18n projects",
+  "version": "1.0.0",
+  "publisher": "zanfras",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zanfras/vue-i18n-lens"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "i18n",
+    "vue",
+    "vue-i18n",
+    "internationalization",
+    "localization",
+    "translation",
+    "locale",
+    "nuxt"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.vue"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vue-i18n-lens.editKey",
+        "title": "Vue i18n Lens: Edit Translation"
+      }
+    ],
+    "configuration": {
+      "title": "Vue i18n Lens",
+      "properties": {
+        "vue-i18n-lens.localesPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Paths to locale directories (relative to workspace root). Auto-detected if empty."
+        },
+        "vue-i18n-lens.sourceLanguage": {
+          "type": "string",
+          "default": "en",
+          "description": "Source language code used for inline preview (e.g. 'en', 'de'). Falls back to first available locale if not found."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -watch",
+    "package": "tsc && vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^18.0.0",
+    "typescript": "^5.3.0"
+  }
+}

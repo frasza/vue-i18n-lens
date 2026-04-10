@@ -1,0 +1,7 @@
+src/**
+node_modules/**
+.gitignore
+.claude/**
+tsconfig.json
+*.vsix
+.git/**
