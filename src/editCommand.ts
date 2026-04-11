@@ -10,19 +10,28 @@ const DOCUMENT_SELECTOR: vscode.DocumentSelector = [
   { language: 'typescriptreact' },
 ];
 
-export function registerEditCommand(context: vscode.ExtensionContext, store: LocaleStore): void {
+type StoreAccessor = () => LocaleStore | undefined;
+
+export function registerEditCommand(
+  context: vscode.ExtensionContext,
+  getStore: StoreAccessor,
+  onDidChangeState: vscode.Event<void>,
+): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('vue-i18n-lens.editKey', async (keyArg?: string) => {
-      const key = keyArg ?? (await getKeyAtCursor(store));
+      const store = getStore();
+      if (!store) { return; }
+
+      const key = keyArg ?? (await getKeyAtCursor());
       if (!key) { return; }
       await showEditMenu(store, key);
     }),
-    vscode.languages.registerCodeLensProvider(DOCUMENT_SELECTOR, new I18nCodeLensProvider(store)),
-    vscode.languages.registerHoverProvider(DOCUMENT_SELECTOR, new I18nHoverProvider(store)),
+    vscode.languages.registerCodeLensProvider(DOCUMENT_SELECTOR, new I18nCodeLensProvider(getStore, onDidChangeState)),
+    vscode.languages.registerHoverProvider(DOCUMENT_SELECTOR, new I18nHoverProvider(getStore)),
   );
 }
 
-async function getKeyAtCursor(store: LocaleStore): Promise<string | undefined> {
+async function getKeyAtCursor(): Promise<string | undefined> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) { return; }
 
@@ -48,7 +57,7 @@ async function showEditMenu(store: LocaleStore, key: string): Promise<void> {
     return {
       label: locale,
       description: value ?? '(not set)',
-      detail: value ? undefined : 'Click to add translation',
+      detail: value !== undefined ? undefined : 'Click to add translation',
     };
   });
 
@@ -83,11 +92,14 @@ class I18nCodeLensProvider implements vscode.CodeLensProvider {
   private _onDidChange = new vscode.EventEmitter<void>();
   readonly onDidChangeCodeLenses = this._onDidChange.event;
 
-  constructor(private store: LocaleStore) {
-    store.onDidChange(() => this._onDidChange.fire());
+  constructor(private getStore: StoreAccessor, onDidChangeState: vscode.Event<void>) {
+    onDidChangeState(() => this._onDidChange.fire());
   }
 
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
+    const store = this.getStore();
+    if (!store) { return []; }
+
     const lines = document.getText().split('\n');
     const lenses: vscode.CodeLens[] = [];
 
@@ -95,7 +107,7 @@ class I18nCodeLensProvider implements vscode.CodeLensProvider {
       for (const k of detectKeys(lines[i], i)) {
         const range = new vscode.Range(i, k.range.start, i, k.range.end);
         lenses.push(new vscode.CodeLens(range, {
-          title: this.store.getValue(k.key) ? 'Edit translations' : 'Add translation',
+          title: store.getValue(k.key) !== undefined ? 'Edit translations' : 'Add translation',
           command: 'vue-i18n-lens.editKey',
           arguments: [k.key],
         }));
@@ -107,16 +119,19 @@ class I18nCodeLensProvider implements vscode.CodeLensProvider {
 }
 
 class I18nHoverProvider implements vscode.HoverProvider {
-  constructor(private store: LocaleStore) {}
+  constructor(private getStore: StoreAccessor) {}
 
   provideHover(document: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
+    const store = this.getStore();
+    if (!store) { return; }
+
     const line = document.lineAt(position.line);
     const keys = detectKeys(line.text, position.line);
 
     for (const k of keys) {
       if (position.character < k.range.start || position.character > k.range.end) { continue; }
 
-      const allValues = this.store.getAllValues(k.key);
+      const allValues = store.getAllValues(k.key);
       const lines: string[] = [`**i18n: \`${k.key}\`**\n`];
 
       for (const [locale, value] of allValues) {

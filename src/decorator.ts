@@ -67,7 +67,7 @@ export class Decorator {
       const value = this.store.getValue(k.key);
       const range = new vscode.Range(k.line, k.range.end + 1, k.line, k.range.end + 1);
 
-      if (value) {
+      if (value !== undefined) {
         const displayText = value.length > 60 ? value.substring(0, 57) + '...' : value;
         translated.push({
           range,

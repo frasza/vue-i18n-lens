@@ -27,7 +27,11 @@
     "nuxt"
   ],
   "activationEvents": [
-    "workspaceContains:**/*.vue"
+    "onLanguage:vue",
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescriptreact"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -59,6 +63,7 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc -watch",
+    "test": "npm run build && node --test test/localeStore.test.js",
     "package": "tsc && vsce package"
   },
   "devDependencies": {
