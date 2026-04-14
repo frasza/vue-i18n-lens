@@ -1,18 +1,20 @@
 # Vue i18n Lens
 
-Lightweight VS Code extension that shows inline translation previews and lets you edit translations directly from Vue components.
+Lightweight editor extension that shows inline translation previews and lets you edit translations directly from Vue components.
 
 A fast, focused alternative to i18n-ally — no framework detection, no tree views, no bloat. Just inline previews and a click-to-edit flow.
 
+Supports **VS Code** and **Zed**.
+
 ## Features
 
-**Inline preview** — translated text replaces the key inline as grey italic text. Clicking or selecting the preview reveals the original i18n key. Missing translations show in red.
+**Inline preview** — translated text appears next to i18n keys. In VS Code, the key is replaced inline with grey italic text that reveals on click. In Zed, translations show as inlay hints after the expression.
 
-**Click to edit** — hover over a key to see all translations and click "Edit translations", or use the CodeLens link above each key. Opens a quick pick to select a locale and edit the value.
+**Click to edit** — hover over a key to see all translations. In VS Code, use the CodeLens link or hover menu to edit. In Zed, use the hover tooltip or code action.
 
 **Auto-detection** — automatically finds locale directories (`locales/`, `i18n/`, `lang/`, etc.) and loads JSON files. Supports nested structures like `i18n/locales/`.
 
-**Live reload** — file watchers update decorations when locale files change on disk.
+**Live reload** — file watchers update previews when locale files change on disk.
 
 ## Supported Patterns
 
@@ -53,13 +55,15 @@ locales/en/pages.json
 
 ## Installation
 
-### From .vsix
+### VS Code
+
+#### From .vsix
 
 ```bash
 code --install-extension vue-i18n-lens-1.0.0.vsix
 ```
 
-### From source
+#### From source
 
 ```bash
 git clone https://github.com/zanfras/vue-i18n-lens.git
@@ -69,6 +73,44 @@ npm run build
 ```
 
 Then press F5 in VS Code to launch the Extension Development Host.
+
+### Zed
+
+#### From extensions (once published)
+
+Search for "Vue i18n Lens" in the Zed extensions panel.
+
+#### From source
+
+1. Build the LSP server:
+
+```bash
+cd packages/lsp-server
+npm install
+npm run compile
+```
+
+2. Install the LSP server globally:
+
+```bash
+npm install -g .
+```
+
+3. In Zed, open the extensions panel and click **Install Dev Extension**, then select the `packages/zed-extension/` directory.
+
+## Project Structure
+
+```
+vue-i18n-lens/
+├── src/                          # VS Code extension
+├── packages/
+│   ├── lsp-server/               # Standalone Language Server (Node.js)
+│   └── zed-extension/            # Zed extension (Rust/WASM)
+├── test/
+└── package.json
+```
+
+The LSP server powers the Zed extension and can also be used with any editor that supports the Language Server Protocol (Neovim, Sublime Text, Helix, etc.).
 
 ## License
 
