@@ -2,7 +2,7 @@
   "name": "vue-i18n-lens",
   "displayName": "Vue i18n Lens",
   "description": "Lightweight inline translation preview and editing for Vue i18n projects",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "zanfras",
   "license": "MIT",
   "repository": {
@@ -64,7 +64,7 @@
     "compile": "tsc",
     "watch": "tsc -watch",
     "build": "tsc && vsce package",
-    "test": "npm run compile && node --test test/localeStore.test.js"
+    "test": "npm run compile && node --test test/*.test.js"
   },
   "devDependencies": {
     "@types/node": "^18.0.0",
