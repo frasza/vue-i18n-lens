@@ -26,6 +26,22 @@ export function registerEditCommand(
       if (!key) { return; }
       await showEditMenu(store, key);
     }),
+    vscode.commands.registerCommand('vue-i18n-lens.openTranslationFile', async (key: string, locale: string) => {
+      const store = getStore();
+      if (!store || !key || !locale) { return; }
+
+      const location = store.findKeyLocation(key, locale);
+      if (!location) {
+        vscode.window.showWarningMessage(`No translation file found for ${locale}: ${key}`);
+        return;
+      }
+
+      const doc = await vscode.workspace.openTextDocument(location.filePath);
+      const editor = await vscode.window.showTextDocument(doc);
+      const pos = new vscode.Position(location.line, location.column);
+      editor.selection = new vscode.Selection(pos, pos);
+      editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+    }),
     vscode.languages.registerCodeLensProvider(DOCUMENT_SELECTOR, new I18nCodeLensProvider(getStore, onDidChangeState)),
     vscode.languages.registerHoverProvider(DOCUMENT_SELECTOR, new I18nHoverProvider(getStore)),
   );
@@ -135,13 +151,19 @@ class I18nHoverProvider implements vscode.HoverProvider {
       const lines: string[] = [`**i18n: \`${k.key}\`**\n`];
 
       for (const [locale, value] of allValues) {
-        lines.push(`- **${locale}**: ${value ?? '*(missing)*'}`);
+        if (value !== undefined) {
+          const args = encodeURIComponent(JSON.stringify([k.key, locale]));
+          const openLink = `[$(go-to-file)](command:vue-i18n-lens.openTranslationFile?${args} "Open ${locale}.json at this key")`;
+          lines.push(`- **${locale}** ${openLink}: ${value}`);
+        } else {
+          lines.push(`- **${locale}**: *(missing)*`);
+        }
       }
       if (allValues.size === 0) { lines.push('*No translations found*'); }
 
       lines.push(`\n[Edit translations](command:vue-i18n-lens.editKey?${encodeURIComponent(JSON.stringify(k.key))})`);
 
-      const md = new vscode.MarkdownString(lines.join('\n'));
+      const md = new vscode.MarkdownString(lines.join('\n'), true);
       md.isTrusted = true;
       return new vscode.Hover(md, new vscode.Range(position.line, k.range.start, position.line, k.range.end));
     }

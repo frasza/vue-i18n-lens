@@ -62,6 +62,27 @@ export class LocaleStore {
     return result;
   }
 
+  findKeyLocation(key: string, locale: string): { filePath: string; line: number; column: number } | undefined {
+    const match = this.findBestEntry(locale, key);
+    if (!match) { return; }
+
+    const valueExists = this.flatCache.get(locale)?.has(key);
+    if (!valueExists) { return; }
+
+    let raw: string;
+    try {
+      raw = fs.readFileSync(match.filePath, 'utf-8');
+    } catch {
+      return;
+    }
+
+    const parts = match.pathInFile.split('.').filter(Boolean);
+    const pos = findKeyPosition(raw, parts);
+    if (!pos) { return; }
+
+    return { filePath: match.filePath, line: pos.line, column: pos.column };
+  }
+
   async setValue(key: string, locale: string, value: string): Promise<void> {
     const resolved = this.resolveFileForKey(locale, key);
     const data = resolved.entry.data;
@@ -404,4 +425,117 @@ export class LocaleStore {
 
     obj[parts[parts.length - 1]] = value;
   }
+}
+
+function findKeyPosition(text: string, pathParts: string[]): { line: number; column: number } | undefined {
+  let i = 0;
+  const n = text.length;
+
+  const skipWs = (): void => {
+    while (i < n) {
+      const c = text[i];
+      if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { i++; }
+      else { break; }
+    }
+  };
+
+  const readString = (): string => {
+    i++; // opening "
+    let s = '';
+    while (i < n) {
+      const c = text[i];
+      if (c === '\\' && i + 1 < n) {
+        const next = text[i + 1];
+        if (next === 'u' && i + 5 < n) {
+          s += String.fromCharCode(parseInt(text.slice(i + 2, i + 6), 16));
+          i += 6;
+        } else {
+          const esc: Record<string, string> = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+          s += esc[next] ?? next;
+          i += 2;
+        }
+      } else if (c === '"') {
+        i++;
+        return s;
+      } else {
+        s += c;
+        i++;
+      }
+    }
+    return s;
+  };
+
+  const skipValue = (): void => {
+    skipWs();
+    const c = text[i];
+    if (c === '"') { readString(); return; }
+    if (c === '{') { skipContainer('{', '}'); return; }
+    if (c === '[') { skipContainer('[', ']'); return; }
+    while (i < n && !',}]\n\r\t '.includes(text[i])) { i++; }
+  };
+
+  const skipContainer = (open: string, close: string): void => {
+    let depth = 0;
+    while (i < n) {
+      const c = text[i];
+      if (c === '"') { readString(); continue; }
+      if (c === open) { depth++; i++; continue; }
+      if (c === close) {
+        depth--;
+        i++;
+        if (depth === 0) { return; }
+        continue;
+      }
+      i++;
+    }
+  };
+
+  const offsetToLineCol = (offset: number): { line: number; column: number } => {
+    let line = 0;
+    let col = 0;
+    for (let p = 0; p < offset; p++) {
+      if (text[p] === '\n') { line++; col = 0; } else { col++; }
+    }
+    return { line, column: col };
+  };
+
+  skipWs();
+  if (text[i] !== '{') { return; }
+
+  for (let depth = 0; depth < pathParts.length; depth++) {
+    const target = pathParts[depth];
+    const isLast = depth === pathParts.length - 1;
+
+    skipWs();
+    if (text[i] !== '{') { return; }
+    i++;
+
+    let found = false;
+    while (i < n) {
+      skipWs();
+      if (text[i] === '}') { i++; break; }
+      if (text[i] !== '"') { i++; continue; }
+
+      const keyStart = i;
+      const key = readString();
+
+      skipWs();
+      if (text[i] === ':') { i++; }
+      skipWs();
+
+      if (key === target) {
+        if (isLast) {
+          return offsetToLineCol(keyStart);
+        }
+        found = true;
+        break;
+      }
+
+      skipValue();
+      skipWs();
+      if (text[i] === ',') { i++; }
+    }
+    if (!found) { return; }
+  }
+  return;
 }

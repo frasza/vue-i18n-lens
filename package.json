@@ -39,6 +39,10 @@
       {
         "command": "vue-i18n-lens.editKey",
         "title": "Vue i18n Lens: Edit Translation"
+      },
+      {
+        "command": "vue-i18n-lens.openTranslationFile",
+        "title": "Vue i18n Lens: Open Translation File"
       }
     ],
     "configuration": {
